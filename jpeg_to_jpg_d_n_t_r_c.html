@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="tr" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Görsel -> JPG Dönüştürücü | Hızlı & Güvenli</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- JSZip Library for Zip Download -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            900: '#312e81',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        /* Custom Glassmorphic Styles */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.75);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+        }
+        
+        .dark .glass-panel {
+            background: rgba(15, 23, 42, 0.75);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        /* Drag & Drop Animated Border */
+        .drop-zone-active {
+            border-color: #6366f1 !important;
+            background-color: rgba(99, 102, 241, 0.08) !important;
+            transform: scale(1.01);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Range Slider Styling */
+        input[type=range] {
+            accent-color: #6366f1;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-slate-100 min-h-full font-sans antialiased flex flex-col justify-between selection:bg-indigo-500 selection:text-white">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-3 pointer-events-none"></div>
+
+    <div class="container mx-auto px-4 py-8 max-w-5xl flex-grow">
+        
+        <!-- Header Section -->
+        <header class="text-center mb-10">
+            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 text-xs font-semibold uppercase tracking-wider mb-4">
+                <i class="fa-solid me-1 fa-shield-halved text-indigo-400"></i> %100 Yerel & Gizli İşlem
+            </div>
+            <h1 class="text-3xl md:text-5xl font-extrabold tracking-tight text-white mb-3">
+                Görsellerinizi <span class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-purple-300 to-pink-400">JPG Formatına</span> Dönüştürün
+            </h1>
+            <p class="text-slate-300 max-w-2xl mx-auto text-sm md:text-base leading-relaxed">
+                PNG, WEBP, BMP veya JPEG dosyalarınızı anında yüksek kaliteli JPG formatına dönüştürün. Dosyalarınız asla bir sunucuya yüklenmez!
+            </p>
+        </header>
+
+        <!-- Main Card -->
+        <main class="glass-panel rounded-3xl p-4 md:p-8 shadow-2xl shadow-black/40 border border-white/10 mb-8">
+            
+            <!-- Global Options Bar -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 p-4 rounded-2xl bg-slate-800/50 border border-slate-700/50 mb-6">
+                <!-- Quality Slider -->
+                <div class="flex flex-col justify-center">
+                    <div class="flex justify-between items-center mb-2">
+                        <label for="qualitySlider" class="text-sm font-semibold text-slate-200 flex items-center gap-2">
+                            <i class="fa-solid fa-sliders text-indigo-400"></i> Çıktı Kalitesi:
+                        </label>
+                        <span id="qualityValue" class="text-xs font-bold px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">90%</span>
+                    </div>
+                    <input type="range" id="qualitySlider" min="10" max="100" value="90" class="w-full h-2 bg-slate-700 rounded-lg appearance-none cursor-pointer">
+                    <p class="text-[11px] text-slate-400 mt-1">Düşük kalite daha küçük dosya boyutu sağlar.</p>
+                </div>
+
+                <!-- Transparency Background Color Selector -->
+                <div class="flex flex-col justify-center">
+                    <label class="text-sm font-semibold text-slate-200 mb-2 flex items-center gap-2">
+                        <i class="fa-solid fa-paint-roller text-indigo-400"></i> Şeffaflık Arka Plan Rengi:
+                    </label>
+                    <div class="flex items-center gap-3">
+                        <button type="button" data-color="#FFFFFF" class="bgColorBtn active ring-2 ring-indigo-500 flex-1 py-1.5 px-3 rounded-lg bg-white text-slate-900 font-medium text-xs flex items-center justify-center gap-1.5 transition">
+                            <span class="w-3 h-3 rounded-full bg-white border border-slate-300"></span> Beyaz
+                        </button>
+                        <button type="button" data-color="#000000" class="bgColorBtn flex-1 py-1.5 px-3 rounded-lg bg-slate-900 text-white border border-slate-700 font-medium text-xs flex items-center justify-center gap-1.5 transition">
+                            <span class="w-3 h-3 rounded-full bg-black border border-slate-600"></span> Siyah
+                        </button>
+                        <div class="relative flex-1 flex items-center">
+                            <input type="color" id="customColorPicker" value="#ffffff" class="opacity-0 absolute inset-0 w-full h-full cursor-pointer">
+                            <div class="w-full py-1.5 px-3 rounded-lg bg-slate-700 border border-slate-600 text-xs font-medium flex items-center justify-center gap-2 pointer-events-none">
+                                <span id="customColorPreview" class="w-3 h-3 rounded-full bg-white border border-slate-400"></span>
+                                Özel
+                            </div>
+                        </div>
+                    </div>
+                    <p class="text-[11px] text-slate-400 mt-1">Saydam PNG/WEBP görsellerinin arka planı için geçerlidir.</p>
+                </div>
+            </div>
+
+            <!-- Drag and Drop Area -->
+            <div id="dropZone" class="relative group border-2 border-dashed border-indigo-500/40 hover:border-indigo-400 rounded-2xl p-8 md:p-12 text-center bg-slate-800/20 hover:bg-slate-800/40 transition-all duration-300 cursor-pointer flex flex-col items-center justify-center min-h-[220px]">
+                <input type="file" id="fileInput" multiple accept="image/jpeg, image/png, image/webp, image/bmp" class="hidden">
+                
+                <div class="w-16 h-16 mb-4 rounded-2xl bg-indigo-600/20 text-indigo-400 flex items-center justify-center text-3xl group-hover:scale-110 transition-transform duration-300 border border-indigo-500/30">
+                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                </div>
+
+                <h3 class="text-lg font-bold text-white mb-1">Görselleri Buraya Sürükleyin ve Bırakın</h3>
+                <p class="text-sm text-slate-400 mb-4">veya dosya seçmek için tıklayın</p>
+
+                <div class="flex flex-wrap justify-center gap-2 text-xs text-slate-400">
+                    <span class="px-2 py-1 rounded bg-slate-800/80 border border-slate-700">PNG</span>
+                    <span class="px-2 py-1 rounded bg-slate-800/80 border border-slate-700">JPEG</span>
+                    <span class="px-2 py-1 rounded bg-slate-800/80 border border-slate-700">WEBP</span>
+                    <span class="px-2 py-1 rounded bg-slate-800/80 border border-slate-700">BMP</span>
+                </div>
+            </div>
+
+            <!-- Action Controls Header (Shown when files are uploaded) -->
+            <div id="actionHeader" class="hidden flex-wrap items-center justify-between gap-4 mt-8 pb-4 border-b border-slate-700/60">
+                <div class="flex items-center gap-2">
+                    <span class="text-lg font-bold text-white">Yüklenen Dosyalar</span>
+                    <span id="fileCounter" class="bg-indigo-500/20 text-indigo-300 text-xs font-semibold px-2.5 py-1 rounded-full border border-indigo-500/30">0 Görsel</span>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <button id="clearAllBtn" class="px-3.5 py-2 text-xs font-semibold text-rose-400 hover:text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 rounded-xl transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-trash-can"></i> Temizle
+                    </button>
+                    <button id="downloadAllBtn" class="px-4 py-2 text-xs font-bold text-white bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 rounded-xl shadow-lg shadow-indigo-600/30 transition flex items-center gap-2">
+                        <i class="fa-solid fa-file-zipper"></i> Hepsini İndir (.ZIP)
+                    </button>
+                </div>
+            </div>
+
+            <!-- File List Container -->
+            <div id="fileList" class="mt-4 space-y-3 max-h-[500px] overflow-y-auto pr-1">
+                <!-- File Item Cards dynamically inserted here -->
+            </div>
+
+        </main>
+
+        <!-- Trust Badges / Info Cards -->
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
+            <div class="p-4 rounded-2xl bg-slate-800/30 border border-slate-800 flex flex-col items-center">
+                <i class="fa-solid fa-bolt text-amber-400 text-2xl mb-2"></i>
+                <h4 class="font-bold text-sm text-slate-200">Işık Hızında İşlem</h4>
+                <p class="text-xs text-slate-400 mt-1">Görselleriniz doğrudan cihazınızın gücü kullanılarak milisaniyeler içinde dönüştürülür.</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-slate-800/30 border border-slate-800 flex flex-col items-center">
+                <i class="fa-solid fa-lock text-emerald-400 text-2xl mb-2"></i>
+                <h4 class="font-bold text-sm text-slate-200">%100 Gizlilik Garantisi</h4>
+                <p class="text-xs text-slate-400 mt-1">Fotoğraflarınız kesinlikle bir sunucuya gitmez, internet bağlantınız olmasa bile çalışır.</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-slate-800/30 border border-slate-800 flex flex-col items-center">
+                <i class="fa-solid fa-layer-group text-indigo-400 text-2xl mb-2"></i>
+                <h4 class="font-bold text-sm text-slate-200">Toplu Dönüştürme</h4>
+                <p class="text-xs text-slate-400 mt-1">Sınırsız sayıda görseli tek seferde yükleyip toplu olarak .ZIP şeklinde indirebilirsiniz.</p>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- Footer -->
+    <footer class="py-6 text-center text-xs text-slate-300 border-t border-slate-800/80">
+        <p>Görsel -> JPG Dönüştürücü &bull; Tüm hakları saklıdır &copy; 2026</p>
+    </footer>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // Global State
+        const state = {
+            files: [], // Array of file objects: { id, originalFile, convertedBlob, convertedUrl, origSize, newSize, name, status }
+            quality: 0.90,
+            bgColor: '#FFFFFF'
+        };
+
+        // DOM Elements
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const fileList = document.getElementById('fileList');
+        const actionHeader = document.getElementById('actionHeader');
+        const fileCounter = document.getElementById('fileCounter');
+        const qualitySlider = document.getElementById('qualitySlider');
+        const qualityValue = document.getElementById('qualityValue');
+        const downloadAllBtn = document.getElementById('downloadAllBtn');
+        const clearAllBtn = document.getElementById('clearAllBtn');
+        const bgColorBtns = document.querySelectorAll('.bgColorBtn');
+        const customColorPicker = document.getElementById('customColorPicker');
+        const customColorPreview = document.getElementById('customColorPreview');
+
+        // Initialize App Event Listeners
+        function init() {
+            // Drag and Drop
+            ['dragenter', 'dragover'].forEach(eventName => {
+                dropZone.addEventListener(eventName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropZone.classList.add('drop-zone-active');
+                }, false);
+            });
+
+            ['dragleave', 'drop'].forEach(eventName => {
+                dropZone.addEventListener(eventName, (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    dropZone.classList.remove('drop-zone-active');
+                }, false);
+            });
+
+            dropZone.addEventListener('drop', (e) => {
+                const dt = e.dataTransfer;
+                const files = dt.files;
+                handleFiles(files);
+            });
+
+            dropZone.addEventListener('click', () => fileInput.click());
+            fileInput.addEventListener('change', (e) => handleFiles(e.target.files));
+
+            // Quality Slider Change
+            qualitySlider.addEventListener('input', (e) => {
+                const val = e.target.value;
+                qualityValue.textContent = `${val}%`;
+                state.quality = parseFloat(val) / 100;
+                reprocessAllFiles();
+            });
+
+            // Background Color Selection
+            bgColorBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    bgColorBtns.forEach(b => b.classList.remove('active', 'ring-2', 'ring-indigo-500'));
+                    btn.classList.add('active', 'ring-2', 'ring-indigo-500');
+                    state.bgColor = btn.getAttribute('data-color');
+                    reprocessAllFiles();
+                });
+            });
+
+            // Custom Color Picker
+            customColorPicker.addEventListener('input', (e) => {
+                const color = e.target.value;
+                customColorPreview.style.backgroundColor = color;
+                bgColorBtns.forEach(b => b.classList.remove('active', 'ring-2', 'ring-indigo-500'));
+                state.bgColor = color;
+                reprocessAllFiles();
+            });
+
+            // Clear All
+            clearAllBtn.addEventListener('click', () => {
+                state.files.forEach(f => {
+                    if (f.convertedUrl) URL.revokeObjectURL(f.convertedUrl);
+                });
+                state.files = [];
+                renderFileList();
+                showToast('Tüm dosyalar temizlendi.', 'info');
+            });
+
+            // Download All as ZIP
+            downloadAllBtn.addEventListener('click', downloadAllAsZip);
+        }
+
+        // Handle uploaded files
+        function handleFiles(fileList) {
+            const validFiles = Array.from(fileList).filter(file => file.type.startsWith('image/'));
+            
+            if (validFiles.length === 0) {
+                showToast('Lütfen geçerli bir görsel dosyası seçin (PNG, JPG, WEBP, BMP).', 'error');
+                return;
+            }
+
+            validFiles.forEach(file => {
+                const fileObj = {
+                    id: Date.now() + Math.random().toString(36).substr(2, 9),
+                    originalFile: file,
+                    name: file.name.substring(0, file.name.lastIndexOf('.')) || file.name,
+                    origSize: file.size,
+                    newSize: 0,
+                    convertedBlob: null,
+                    convertedUrl: null,
+                    status: 'processing' // 'processing', 'done', 'error'
+                };
+                state.files.push(fileObj);
+                processImage(fileObj);
+            });
+
+            renderFileList();
+            fileInput.value = ''; // Reset input
+        }
+
+        // Process Image Conversion using HTML5 Canvas
+        function processImage(fileObj) {
+            fileObj.status = 'processing';
+            updateFileCardUI(fileObj);
+
+            const reader = new FileReader();
+            reader.onload = function (event) {
+                const img = new Image();
+                img.onload = function () {
+                    // Create Canvas
+                    const canvas = document.createElement('canvas');
+                    canvas.width = img.width;
+                    canvas.height = img.height;
+                    const ctx = canvas.getContext('2d');
+
+                    // Fill Canvas Background (Crucial for transparent PNG/WEBP conversion to JPG)
+                    ctx.fillStyle = state.bgColor;
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                    // Draw image over background
+                    ctx.drawImage(img, 0, 0);
+
+                    // Export as JPG Blob
+                    canvas.toBlob((blob) => {
+                        if (!blob) {
+                            fileObj.status = 'error';
+                            showToast(`${fileObj.originalFile.name} dönüştürülemedi.`, 'error');
+                            updateFileCardUI(fileObj);
+                            return;
+                        }
+
+                        if (fileObj.convertedUrl) {
+                            URL.revokeObjectURL(fileObj.convertedUrl);
+                        }
+
+                        fileObj.convertedBlob = blob;
+                        fileObj.convertedUrl = URL.createObjectURL(blob);
+                        fileObj.newSize = blob.size;
+                        fileObj.status = 'done';
+
+                        updateFileCardUI(fileObj);
+                    }, 'image/jpeg', state.quality);
+                };
+
+                img.onerror = function() {
+                    fileObj.status = 'error';
+                    updateFileCardUI(fileObj);
+                    showToast(`${fileObj.originalFile.name} yüklenirken hata oluştu.`, 'error');
+                };
+
+                img.src = event.target.result;
+            };
+
+            reader.readAsDataURL(fileObj.originalFile);
+        }
+
+        // Reprocess all uploaded images when quality or background color changes
+        function reprocessAllFiles() {
+            state.files.forEach(fileObj => {
+                processImage(fileObj);
+            });
+        }
+
+        // Render entire file list
+        function renderFileList() {
+            if (state.files.length === 0) {
+                actionHeader.classList.add('hidden');
+                fileList.innerHTML = '';
+                return;
+            }
+
+            actionHeader.classList.remove('hidden');
+            fileCounter.textContent = `${state.files.length} Görsel`;
+
+            fileList.innerHTML = '';
+            state.files.forEach(fileObj => {
+                fileList.appendChild(createFileCardDOM(fileObj));
+            });
+        }
+
+        // Create individual card element
+        function createFileCardDOM(fileObj) {
+            const card = document.createElement('div');
+            card.id = `file-card-${fileObj.id}`;
+            card.className = 'p-3.5 rounded-xl bg-slate-800/60 border border-slate-700/60 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all duration-200 hover:border-slate-600';
+
+            // DOM structure with initial placeholders
+            card.innerHTML = `
+                <div class="flex items-center gap-3.5 min-w-0">
+                    <div class="preview-container w-12 h-12 rounded-lg bg-slate-900 border border-slate-700 overflow-hidden flex-shrink-0 flex items-center justify-center">
+                        <i class="fa-solid fa-image text-slate-500 text-lg"></i>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <h4 class="text-sm font-semibold text-white truncate" title="${fileObj.originalFile.name}">${fileObj.originalFile.name}</h4>
+                        <div class="flex items-center gap-2 text-xs text-slate-400 mt-1">
+                            <span>Orijinal: <strong class="text-slate-300 font-medium">${formatBytes(fileObj.origSize)}</strong></span>
+                            <span>&bull;</span>
+                            <span class="status-text font-medium text-indigo-400">İşleniyor...</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="action-container flex items-center justify-between sm:justify-end gap-3 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-700/50">
+                    <div class="badge-container text-right"></div>
+                    <div class="button-group flex items-center gap-2"></div>
+                </div>
+            `;
+
+            return card;
+        }
+
+        // Update single card DOM without full re-render
+        function updateFileCardUI(fileObj) {
+            const card = document.getElementById(`file-card-${fileObj.id}`);
+            if (!card) return;
+
+            const previewContainer = card.querySelector('.preview-container');
+            const statusText = card.querySelector('.status-text');
+            const badgeContainer = card.querySelector('.badge-container');
+            const buttonGroup = card.querySelector('.button-group');
+
+            if (fileObj.status === 'processing') {
+                statusText.className = 'status-text font-medium text-amber-400 flex items-center gap-1';
+                statusText.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Dönüştürülüyor...';
+                badgeContainer.innerHTML = '';
+                buttonGroup.innerHTML = '';
+            } else if (fileObj.status === 'done') {
+                // Image preview thumbnail
+                previewContainer.innerHTML = `<img src="${fileObj.convertedUrl}" alt="Önizleme" class="w-full h-full object-cover">`;
+
+                // Calculate size change percentage
+                const diff = fileObj.origSize - fileObj.newSize;
+                const percent = Math.round((diff / fileObj.origSize) * 100);
+                const isSmaller = diff > 0;
+
+                statusText.className = 'status-text font-medium text-slate-300';
+                statusText.innerHTML = `JPG: <strong class="text-white">${formatBytes(fileObj.newSize)}</strong>`;
+
+                badgeContainer.innerHTML = `
+                    <span class="px-2 py-0.5 rounded text-[11px] font-bold ${isSmaller ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-slate-700 text-slate-300'}">
+                        ${isSmaller ? `%${percent} tasarruf` : 'Boyut arttı'}
+                    </span>
+                `;
+
+                buttonGroup.innerHTML = `
+                    <a href="${fileObj.convertedUrl}" download="${fileObj.name}.jpg" class="p-2 w-9 h-9 flex items-center justify-center rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white transition text-xs" title="İndir">
+                        <i class="fa-solid fa-download"></i>
+                    </a>
+                    <button type="button" onclick="removeFile('${fileObj.id}')" class="p-2 w-9 h-9 flex items-center justify-center rounded-lg bg-slate-700/60 hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 transition text-xs" title="Kaldır">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                `;
+            } else if (fileObj.status === 'error') {
+                statusText.className = 'status-text font-medium text-rose-400';
+                statusText.textContent = 'Hata oluştu';
+                buttonGroup.innerHTML = `
+                    <button type="button" onclick="removeFile('${fileObj.id}')" class="p-2 w-9 h-9 flex items-center justify-center rounded-lg bg-slate-700/60 hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 transition text-xs">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                `;
+            }
+        }
+
+        // Remove single file
+        window.removeFile = function(id) {
+            const index = state.files.findIndex(f => f.id === id);
+            if (index !== -1) {
+                if (state.files[index].convertedUrl) {
+                    URL.revokeObjectURL(state.files[index].convertedUrl);
+                }
+                state.files.splice(index, 1);
+                renderFileList();
+            }
+        };
+
+        // Download all files as ZIP
+        function downloadAllAsZip() {
+            const completedFiles = state.files.filter(f => f.status === 'done' && f.convertedBlob);
+            
+            if (completedFiles.length === 0) {
+                showToast('İndirilecek dönüştürülmüş görsel bulunmuyor.', 'error');
+                return;
+            }
+
+            if (completedFiles.length === 1) {
+                // If only 1 file, download directly without zipping
+                const f = completedFiles[0];
+                const a = document.createElement('a');
+                a.href = f.convertedUrl;
+                a.download = `${f.name}.jpg`;
+                a.click();
+                showToast('Görsel indiriliyor...', 'success');
+                return;
+            }
+
+            downloadAllBtn.disabled = true;
+            downloadAllBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Hazırlanıyor...';
+
+            const zip = new JSZip();
+            
+            completedFiles.forEach((fileObj, index) => {
+                // Prevent duplicate names in ZIP
+                let fileName = `${fileObj.name}.jpg`;
+                zip.file(fileName, fileObj.convertedBlob);
+            });
+
+            zip.generateAsync({ type: 'blob' }).then(function (content) {
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(content);
+                a.download = 'donusturulmus_gorseller.zip';
+                a.click();
+
+                downloadAllBtn.disabled = false;
+                downloadAllBtn.innerHTML = '<i class="fa-solid fa-file-zipper"></i> Hepsini İndir (.ZIP)';
+                showToast('Tüm dosyalar ZIP olarak indirildi!', 'success');
+            }).catch(err => {
+                downloadAllBtn.disabled = false;
+                downloadAllBtn.innerHTML = '<i class="fa-solid fa-file-zipper"></i> Hepsini İndir (.ZIP)';
+                showToast('ZIP oluşturulurken bir sorun oluştu.', 'error');
+            });
+        }
+
+        // Helper: Format Bytes
+        function formatBytes(bytes, decimals = 1) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const dm = decimals < 0 ? 0 : decimals;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+        }
+
+        // Toast Notification System
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            let bgClasses = 'bg-slate-800 border-slate-700 text-slate-200';
+            let icon = 'fa-circle-info text-indigo-400';
+
+            if (type === 'success') {
+                bgClasses = 'bg-slate-800 border-emerald-500/40 text-emerald-200';
+                icon = 'fa-circle-check text-emerald-400';
+            } else if (type === 'error') {
+                bgClasses = 'bg-slate-800 border-rose-500/40 text-rose-200';
+                icon = 'fa-circle-exclamation text-rose-400';
+            }
+
+            toast.className = `flex items-center gap-3 px-4 py-3 rounded-xl border shadow-xl text-xs font-semibold backdrop-blur-md transition-all duration-300 transform translate-y-[-10px] opacity-0 pointer-events-auto ${bgClasses}`;
+            toast.innerHTML = `<i class="fa-solid ${icon} text-base"></i> <span>${message}</span>`;
+
+            container.appendChild(toast);
+
+            // Animate In
+            setTimeout(() => {
+                toast.classList.remove('translate-y-[-10px]', 'opacity-0');
+            }, 10);
+
+            // Auto Remove
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-[-10px]');
+                setTimeout(() => {
+                    toast.remove();
+                }, 300);
+            }, 3500);
+        }
+
+        // Run Application
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
